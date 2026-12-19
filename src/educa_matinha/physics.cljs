@@ -92,34 +92,21 @@
          relative-vel (sub vel0 vel1)]
      (dot relative-vel normal))))
 
-(defn resolve-velocity
-  "receives one or two particles, the contact normal and restitution constant,
-   returns the particle(s) with updated velocities"
-  ([{:keys [vel]
-     :as   particle} normal restitution]
-   (let [sep-vel (separating-velocity particle normal)]
-     (if (<= sep-vel 0)
-       (let [new-sep-vel (* sep-vel -1 restitution)
-             delta-vel   (- new-sep-vel sep-vel)
-             new-vel     (ax delta-vel normal)]
-         (assoc particle :vel (sum vel new-vel)))
-       particle)))
-  
-  ([p0 p1 normal restitution]
-     (let [sep-vel (separating-velocity p0 p1 normal)]
-       (if (<= sep-vel 0)
-         (let [{vel0 :vel}      p0
-               {vel1 :vel}      p1
-               new-sep-vel      (* sep-vel -1 restitution)
-               delta-vel        (- new-sep-vel sep-vel)
-               total-inv-mass   (+ (:mass p0) (:mass p1))
-               impulse          (/ delta-vel total-inv-mass)
-               impulse-per-mass (ax impulse normal)
-               new-vel0         (ax (:mass p0) impulse-per-mass)
-               new-vel1         (ax (:mass p1) impulse-per-mass)]
-           [(assoc p0 :vel (sum vel0 new-vel0))
-            (assoc p1 :vel (sum vel1 new-vel1))])
-         [p0 p1]))))
+(defn ^:private resolve-velocity
+  "receives two particles, the contact normal and restitution constant,
+   returns the updated velocities"
+  [p0 p1 normal restitution]
+  (let [sep-vel (separating-velocity p0 p1 normal)]
+    (if (<= sep-vel 0)
+      (let [new-sep-vel      (* sep-vel -1 restitution)
+            delta-vel        (- new-sep-vel sep-vel)
+            total-inv-mass   (+ (:mass p0) (:mass p1))
+            impulse          (/ delta-vel total-inv-mass)
+            impulse-per-mass (ax impulse normal)
+            new-vel0         (ax (:mass p0) impulse-per-mass)
+            new-vel1         (ax (:mass p1) impulse-per-mass)]
+        [(sum (:vel p0) new-vel0) (sum (:vel p1) new-vel1)])
+      [(:vel p0) (:vel p1)])))
 
 (defn resolve-interpenetration
   "receives one or two particles, the contact normal and penetration depth
@@ -160,23 +147,15 @@
       0)))
 
 (defn resolve-collision
-  "receives one or two particles and resolves their collision"
-  ([particle normal restitution penetration]
-   (if (> penetration penetration-slop)
-     (-> particle
-         (resolve-velocity normal restitution)
-         (resolve-interpenetration normal penetration))
-     particle))
-  
-  ([p0 p1 normal restitution _p]
-   (let [penetration (rect-rect-collision p0 p1 normal)] 
-     (if (> penetration penetration-slop)
-       (-> p0
-           (resolve-velocity p1 normal restitution)
-           first
-           (resolve-interpenetration p1 normal penetration)
-           first)
-       nil))))
+  "receives two particles and returns them after their collision" 
+  [p0 p1 normal restitution]
+  (let [penetration (rect-rect-collision p0 p1 normal)] 
+    (if (> penetration penetration-slop)
+      (let [[vel0 vel1] (resolve-velocity p0 p1 normal restitution)
+            new-p0      (assoc p0 :vel vel0)
+            new-p1      (assoc p1 :vel vel1)]
+        (first (resolve-interpenetration new-p0 new-p1 normal penetration)))
+      nil)))
 
 (defonce world (atom {}))
 (defonce collisions (atom []))

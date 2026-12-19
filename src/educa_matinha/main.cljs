@@ -109,16 +109,16 @@
    and returns an updated player with resolved collisions between trees"
   [player]
   (let [collisions (->> (map #(physics/get-object (keyword (str "tree-" %))) [0 1 2 3 4 5])
-                        (map #(physics/resolve-collision player % [0 -1] 0 0)))] 
+                        (map #(physics/resolve-collision player % [0 -1] 0)))] 
     (apply merge `(~@collisions))))
 
 (defn collision-resolver
   "receives the argument player 
    and returns an updated player with resolved collisions"
   [player]
-  (let [new-player (merge player (physics/resolve-collision player (physics/get-object :floor) [0 -1] 0.5 0))
-        new-player (merge new-player (physics/resolve-collision new-player (physics/get-object :left-wall) [1 0] 1 0))
-        new-player (merge new-player (physics/resolve-collision new-player (physics/get-object :right-wall) [-1 0] 1 0))
+  (let [new-player (merge player (physics/resolve-collision player (physics/get-object :floor) [0 -1] 0.5))
+        new-player (merge new-player (physics/resolve-collision new-player (physics/get-object :left-wall) [1 0] 1))
+        new-player (merge new-player (physics/resolve-collision new-player (physics/get-object :right-wall) [-1 0] 1))
         new-player (merge new-player (tree-penetration new-player))]
     new-player))     
 
