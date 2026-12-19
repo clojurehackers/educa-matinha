@@ -28,19 +28,17 @@
   (apply + (map * a b)))
 
 (defn calculate-pos
-  "receives a particle as the first argument,
-   time between the current and last mesurement as the second argument,
-   returns a particle with new velocity based on current acceleration"
+  "receives a particle, its acceleration and the time passed between frames,
+   returns the new position"
   [{:keys [pos vel]} acc delta-time]
-   (let [delta-pos1 (ax delta-time vel)
-         delta-pos2 (ax (* delta-time delta-time 0.5) acc)
-         new-pos    (sum pos delta-pos1 delta-pos2)]
+   (let [v0t     (ax delta-time vel)
+         at2     (ax (* delta-time delta-time 0.5) acc)
+         new-pos (sum pos v0t at2)]
      new-pos))
 
 (defn calculate-vel
-  "receives a particle as the first argument,
-   time between the current and last mesurement as the second argument,
-   returns a particle with new velocity based on current acceleration"
+  "receives a particle and time passed between frames,
+   returns the new velocity"
   [{:keys [vel]} acc delta-time]
   (let [delta-vel (ax delta-time acc)
         new-vel   (sum vel delta-vel)]
@@ -56,8 +54,8 @@
     (assoc particle :pos new-pos :vel new-vel)))
 
 (defn calculate-acc 
-  "receives a particle as first argument and force as second argument
-   retuns the particle after the force was applied"
+  "receives a particle as first argument and resulting force as second argument
+   retuns the acceleration caused by the force"
   [{:keys [mass]} force]
   (ax (/ 1 mass) force))
 
